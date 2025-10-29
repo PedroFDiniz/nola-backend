@@ -1,0 +1,382 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+  previewFeatures = ["strictUndefinedChecks"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Brand {                           @@map("brands")
+  id                      Int           @id @default(autoincrement())
+  name                    String        @db.VarChar(255)
+  createdAt               DateTime      @db.Timestamp() @default(now()) @map("created_at")
+
+  SubBrands               SubBrand[]
+  Stores                  Store[]
+  Channels                Channel[]
+  Categories              Category[]
+  Products                Product[]
+  OptionGroups            OptionGroup[]
+  Items                   Item[]
+  PaymentTypes            PaymentType[]
+  Coupons                 Coupon[]
+}
+
+model SubBrand {                        @@map("sub_brands")
+  id                      Int           @id @default(autoincrement())
+  brandId                 Int?          @map("brand_id")
+  name                    String        @db.VarChar(255)
+  createdAt               DateTime      @db.Timestamp() @default(now()) @map("created_at")
+
+  Brand                   Brand?        @relation(fields: [brandId], references: [id])
+
+  Stores                  Store[]
+  Sales                   Sale[]
+  Items                   Item[]
+  OptionGroups            OptionGroup[]
+  Products                Product[]
+  Categories              Category[]
+
+  Customer Customer[]
+}
+
+model Store {                           @@map("stores")
+  id                      Int           @id @default(autoincrement())
+  brandId                 Int?          @map("brand_id")
+  subBrandId              Int?          @map("sub_brand_id")
+  name                    String        @db.VarChar(255)
+  city                    String?       @db.VarChar(100)
+  state                   String?       @db.VarChar(2)
+  district                String?       @db.VarChar(100)
+  addressStreet           String?       @db.VarChar(200) @map("address_street")
+  addressNumber           Int?          @map("address_number")
+  zipcode                 String?
+  latitude                Decimal?      @db.Decimal(9, 6)
+  longitude               Decimal?      @db.Decimal(9, 6)
+  isActive                Boolean       @default(true) @map("is_active")
+  isOwn                   Boolean       @default(false) @map("is_own")
+  isHolding               Boolean       @default(false) @map("is_holding")
+  creationDate            DateTime      @db.Date @map("creation_date")
+  createdAt               DateTime      @default(now()) @db.Timestamp() @map("created_at")
+
+  Brand                   Brand?        @relation(fields: [brandId], references: [id])
+  SubBrand                SubBrand?     @relation(fields: [subBrandId], references: [id])
+
+  Sales                   Sale[]
+
+  Customer Customer[]
+}
+
+enum ChannelType {
+  P // Presencial
+  D // Delivery
+}
+
+model Channel {                         @@map("channels")
+  id                      Int           @id @default(autoincrement())
+  brandId                 Int?          @map("brand_id")
+  name                    String        @db.VarChar(100)
+  description             String?       @db.VarChar(255)
+  type                    ChannelType   @default(P)
+  posUuid                 String?       @db.VarChar(100) @map("pos_uuid")
+  deletedAt               DateTime?     @db.Timestamp() @map("deleted_at")
+
+  Brand                   Brand?        @relation(fields: [brandId], references: [id])
+
+  Sales                   Sale[]
+}
+
+enum CategoryType {
+  P // Produto
+  I // Item
+}
+
+model Category {                        @@map("categories")
+  id                      Int           @id @default(autoincrement())
+  brandId                 Int?          @map("brand_id")
+  subBrandId              Int?          @map("sub_brand_id")
+  name                    String        @db.VarChar(200)
+  type                    CategoryType  @default(P)
+  posUuid                 String?       @db.VarChar(100) @map("pos_uuid")
+  deletedAt               DateTime?     @db.Timestamp() @map("deleted_at")
+
+  Brand                   Brand?        @relation(fields: [brandId], references: [id])
+  SubBrand                SubBrand?     @relation(fields: [subBrandId], references: [id])
+
+  Items                   Item[]
+  OptionGroups            OptionGroup[]
+  Products                Product[]
+}
+
+model Product {                         @@map("products")
+  id                      Int           @id @default(autoincrement())
+  brandId                 Int?          @map("brand_id")
+  subBrandId              Int?          @map("sub_brand_id")
+  categoryId              Int?          @map("category_id")
+  name                    String        @db.VarChar(500)
+  posUuid                 String?       @db.VarChar(100) @map("pos_uuid")
+  deletedAt               DateTime?     @db.Timestamp() @map("deleted_at")
+
+  Brand                   Brand?        @relation(fields: [brandId], references: [id])
+  SubBrand                SubBrand?     @relation(fields: [subBrandId], references: [id])
+  Category                Category?     @relation(fields: [categoryId], references: [id])
+
+  ProductSales            ProductSale[]
+}
+
+model OptionGroup {                     @@map("option_groups")
+  id                      Int           @id @default(autoincrement())
+  brandId                 Int?          @map("brand_id")
+  subBrandId              Int?          @map("sub_brand_id")
+  categoryId              Int?          @map("category_id")
+  name                    String        @db.VarChar(500)
+  posUuid                 String?       @db.VarChar(100) @map("pos_uuid")
+  deletedAt               DateTime?     @db.Timestamp() @map("deleted_at")
+
+  Brand                   Brand?        @relation(fields: [brandId], references: [id])
+  SubBrand                SubBrand?     @relation(fields: [subBrandId], references: [id])
+  Category                Category?     @relation(fields: [categoryId], references: [id])
+
+  ItemItemProductSales    ItemItemProductSale[]
+  ItemProductSales        ItemProductSale[]
+}
+
+model Item {                            @@map("items")
+  id                      Int           @id @default(autoincrement())
+  brandId                 Int?          @map("brand_id")
+  subBrandId              Int?          @map("sub_brand_id")
+  categoryId              Int?          @map("category_id")
+  name                    String        @db.VarChar(500)
+  posUuid                 String?       @db.VarChar(100) @map("pos_uuid")
+  deletedAt               DateTime?     @db.Timestamp() @map("deleted_at")
+
+  Brand                   Brand?        @relation(fields: [brandId], references: [id])
+  SubBrand                SubBrand?     @relation(fields: [subBrandId], references: [id])
+  Category                Category?     @relation(fields: [categoryId], references: [id])
+
+  ItemItemProductSales    ItemItemProductSale[]
+  ItemProductSales        ItemProductSale[]
+}
+
+model Customer {                        @@map("customers")
+  id                      Int           @id @default(autoincrement())
+  customerName            String?       @db.VarChar(100) @map("customer_name")
+  email                   String?       @db.VarChar(100)
+  phoneNumber             String?       @db.VarChar(50) @map("phone_number")
+  cpf                     String?       @db.VarChar(100)
+  birthDate               DateTime?     @db.Date @map("birth_date")
+  gender                  String?       @db.VarChar(10)
+  storeId                 Int?          @map("store_id")
+  subBrandId              Int?          @map("sub_brand_id")
+  registrationOrigin      String?       @db.VarChar(20) @map("registration_origin")
+  agreeTerms              Boolean       @default(false) @map("agree_terms")
+  receivePromotionsEmail  Boolean       @default(false) @map("receive_promotions_email")
+  receivePromotionsSms    Boolean       @default(false) @map("receive_promotions_sms")
+  createdAt               DateTime      @default(now()) @db.Timestamp() @map("created_at")
+
+  Store                   Store?        @relation(fields: [storeId], references: [id])
+  SubBrand                SubBrand?     @relation(fields: [subBrandId], references: [id])
+
+  Sales                   Sale[]
+}
+
+model Sale {                            @@map("sales")
+  id                      Int           @id @default(autoincrement())
+  storeId                 Int           @map("store_id")
+  subBrandId              Int?          @map("sub_brand_id")
+  customerId              Int?          @map("customer_id")
+  channelId               Int           @map("channel_id")
+
+  codSale1                String?       @db.VarChar(100) @map("cod_sale1") // External Order ID
+  codSale2                String?       @db.VarChar(100) @map("cod_sale2")
+  createdAt               DateTime      @default(now()) @db.Timestamp() @map("created_at")
+  customerName            String?       @db.VarChar(100) @map("customer_name")
+  saleStatusDesc          String        @db.VarChar(100) @map("sale_status_desc")
+
+  /* Financial Values */
+  totalAmountItems        Decimal       @db.Decimal(10, 2) @map("total_amount_items")
+  totalDiscount           Decimal       @db.Decimal(10, 2) @default(0) @map("total_discount")
+  totalIncrease           Decimal       @db.Decimal(10, 2) @default(0) @map("total_increase")
+  deliveryFee             Decimal       @db.Decimal(10, 2) @default(0) @map("delivery_fee")
+  serviceTaxFee           Decimal       @db.Decimal(10, 2) @default(0) @map("service_tax_fee")
+  totalAmount             Decimal       @db.Decimal(10, 2) @map("total_amount")
+  valuePaid               Decimal       @db.Decimal(10, 2) @default(0) @map("value_paid")
+
+  /* Operational Metrics */
+  productionSeconds       Int?          @map("production_seconds")
+  deliverySeconds         Int?          @map("delivery_seconds")
+  peopleQuantity          Int?          @map("people_quantity")
+
+  /* Metadata */
+  discountReason          String?       @db.VarChar(300) @map("discount_reason")
+  increaseReason          String?       @db.VarChar(300) @map("increase_reason")
+  origin                  String        @db.VarChar(100) @default("POS")
+
+  /* Outgoing Relations */
+  Store                   Store         @relation(fields: [storeId], references: [id])
+  SubBrand                SubBrand?     @relation(fields: [subBrandId], references: [id])
+  Customer                Customer?     @relation(fields: [customerId], references: [id])
+  Channel                 Channel       @relation(fields: [channelId], references: [id])
+
+  /* Incoming Relations */
+  CouponSales             CouponSale[]
+  DeliveryAddresses       DeliveryAddress[]
+  DeliverySales           DeliverySale[]
+  Payments                Payment[]
+  ProductSales            ProductSale[]
+}
+
+model ProductSale {                     @@map("product_sales")
+  id                      Int           @id @default(autoincrement())
+  saleId                  Int           @map("sale_id")
+  productId               Int           @map("product_id")
+  quantity                Float
+  basePrice               Float         @map("base_price")
+  totalPrice              Float         @map("total_price")
+  observations            String?       @db.VarChar(300)
+
+  Sale                    Sale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  Product                 Product       @relation(fields: [productId], references: [id])
+
+  ItemProductSales        ItemProductSale[]
+}
+
+/* Items added to products (e.g. "Hamburger + Bacon + Queijo extra") */
+model ItemProductSale {                 @@map("item_product_sales")
+  id                      Int           @id @default(autoincrement())
+  productSaleId           Int           @map("product_sale_id")
+  itemId                  Int           @map("item_id")
+  optionGroupId           Int?          @map("option_group_id")
+  quantity                Float
+  additionalPrice         Float         @map("additional_price")
+  price                   Float
+  amount                  Float         @default(1)
+  observations            String?       @db.VarChar(300)
+
+  ProductSale             ProductSale   @relation(fields: [productSaleId], references: [id], onDelete: Cascade)
+  Item                    Item          @relation(fields: [itemId], references: [id])
+  OptionGroup             OptionGroup?  @relation(fields: [optionGroupId], references: [id])
+
+  ItemItemProductSales    ItemItemProductSale[]
+}
+
+/* Items added to items (nested customization) */
+model ItemItemProductSale {             @@map("item_item_product_sales")
+  id                      Int           @id @default(autoincrement())
+  itemProductSaleId       Int           @map("item_product_sale_id")
+  itemId                  Int           @map("item_id")
+  optionGroupId           Int?          @map("option_group_id")
+  quantity                Float
+  additionalPrice         Float         @map("additional_price")
+  price                   Float
+  amount                  Float         @default(1)
+
+  ItemProductSale         ItemProductSale @relation(fields: [itemProductSaleId], references: [id], onDelete: Cascade)
+  Item                    Item            @relation(fields: [itemId], references: [id])
+  OptionGroup             OptionGroup?    @relation(fields: [optionGroupId], references: [id])
+}
+
+model DeliverySale {                    @@map("delivery_sales")
+  id                      Int           @id @default(autoincrement())
+  saleId                  Int           @map("sale_id")
+  courierId               String?       @db.VarChar(100) @map("courier_id")
+  courierName             String?       @db.VarChar(100) @map("courier_name")
+  courierPhone            String?       @db.VarChar(100) @map("courier_phone")
+  courierType             String?       @db.VarChar(100) @map("courier_type")
+  deliveredBy             String?       @db.VarChar(100) @map("delivered_by")
+  deliveryType            String?       @db.VarChar(100) @map("delivery_type")
+  status                  String?       @db.VarChar(100)
+  deliveryFee             Float?        @map("delivery_fee")
+  courierFee              Float?        @map("courier_fee")
+  timing                  String?       @db.VarChar(100)
+  mode                    String?       @db.VarChar(100)
+
+  Sale                    Sale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  DeliveryAddresses       DeliveryAddress[]
+}
+
+model DeliveryAddress {                 @@map("delivery_addresses")
+  id                      Int           @id @default(autoincrement())
+  saleId                  Int           @map("sale_id")
+  deliverySaleId          Int?          @map("delivery_sale_id")
+  street                  String?       @db.VarChar(200)
+  number                  String?       @db.VarChar(20)
+  complement              String?       @db.VarChar(200)
+  formattedAddress        String?       @db.VarChar(500) @map("formatted_address")
+  neighborhood            String?       @db.VarChar(100)
+  city                    String?       @db.VarChar(100)
+  state                   String?       @db.VarChar(50)
+  country                 String?       @db.VarChar(100)
+  postalCode              String?       @db.VarChar(20) @map("postal_code")
+  reference               String?       @db.VarChar(300)
+  latitude                Float?
+  longitude               Float?
+
+  Sale                    Sale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  DeliverySale            DeliverySale? @relation(fields: [deliverySaleId], references: [id], onDelete: Cascade)
+}
+
+model PaymentType {                     @@map("payment_types")
+  id                      Int           @id @default(autoincrement())
+  brandId                 Int?          @map("brand_id")
+  description             String        @db.VarChar(100)
+
+  Brand                   Brand?        @relation(fields: [brandId], references: [id])
+
+  Payments                Payment[]
+}
+
+model Payment {                         @@map("payments")
+  id                      Int           @id @default(autoincrement())
+  saleId                  Int           @map("sale_id")
+  paymentTypeId           Int?          @map("payment_type_id")
+  value                   Decimal       @db.Decimal(10, 2)
+  isOnline                Boolean       @default(false) @map("is_online")
+  description             String        @db.VarChar(100)
+  currency                String        @db.VarChar(10) @default("BRL")
+
+  Sale                    Sale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  PaymentType             PaymentType?  @relation(fields: [paymentTypeId], references: [id])
+}
+
+enum DiscountType {
+  P // Percentage
+  F // Fixed
+}
+
+model Coupon {                          @@map("coupons")
+  id                      Int           @id @default(autoincrement())
+  brandId                 Int?          @map("brand_id")
+  code                    String        @db.VarChar(50)
+  discountType            DiscountType? @map("discount_type")
+  discountValue           Decimal?      @db.Decimal(10, 2) @map("discount_value")
+  isActive                Boolean       @default(true) @map("is_active")
+  validFrom               DateTime?     @db.Timestamp() @map("valid_from")
+  validUntil              DateTime?     @db.Timestamp() @map("valid_until")
+
+  Brand                   Brand?        @relation(fields: [brandId], references: [id])
+
+  CouponSales             CouponSale[]
+}
+
+model CouponSale {                      @@map("coupon_sales")
+  id                      Int           @id @default(autoincrement())
+  saleId                  Int?          @map("sale_id")
+  couponId                Int?          @map("coupon_id")
+  value                   Float?
+  target                  String?       @db.VarChar(100)
+  sponsorship             String?       @db.VarChar(100)
+
+  Sale                    Sale?         @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  Coupon                  Coupon?       @relation(fields: [couponId], references: [id])
+}
